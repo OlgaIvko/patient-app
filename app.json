@@ -1,0 +1,46 @@
+{
+  "expo": {
+    "name": "ДокРядом",
+    "slug": "antidoza",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/logo.png",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#1E293B"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.antidoza.help"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "package": "com.antidoza.help",
+  "googleServicesFile": "./google-services.json",
+        // "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#1E293B"
+      },
+      "package": "com.antidoza.help"
+    },
+    "plugins": [
+      "expo-secure-store",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/logo.png",
+          "color": "#0A84FF",
+          "sounds": [
+            "./assets/sounds/notification.wav"
+          ]
+        }
+      ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "90dda9bf-3202-43b2-921d-394d3a534cb1"
+      }
+    }
+  }
+}
