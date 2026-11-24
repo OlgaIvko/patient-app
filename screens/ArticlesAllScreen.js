@@ -1,28 +1,42 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
-  View,
-  Text,
-  FlatList,
-  TouchableOpacity,
-  StyleSheet,
-  ActivityIndicator,
-  RefreshControl,
-  ScrollView,
-  SafeAreaView,
+  View, Text, FlatList, TouchableOpacity, StyleSheet,
+  ActivityIndicator, RefreshControl, ScrollView, SafeAreaView, Platform
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { BlurView } from 'expo-blur';
 import { useFocusEffect } from '@react-navigation/native';
 import { listArticles, listArticleCategories } from '../api/requests';
-import { COLORS, SHADOWS } from '../theme';
 
+// Палитра Сбера
+const S = {
+  bg: '#F2F3F5',
+  card: '#FFFFFF',
+  text: '#1A1A1A',
+  secondary: '#6B7280',
+  muted: '#9CA3AF',
+  border: '#E5E7EB',
+  green: '#21A038',
+};
+
+// Перевод ключей из БД в русские названия
 const CATEGORY_LABELS = {
   all: 'Все',
-  health: 'Здоровье',
-  psychology: 'Психология',
-  stories: 'Истории',
-  family: 'Семье',
+  call: 'Вызов врача',
+  detox: 'Детоксикация',
+  stationary: 'Стационар',
+  coding: 'Кодирование',
+  rehab: 'Реабилитация',
   general: 'Общее',
+};
+
+// Иконки и цвета для категорий (взяты ключи из вашей БД)
+const CATEGORY_STYLE = {
+  call: { icon: 'call-outline', color: '#5B8DEF' },           // синий
+  detox: { icon: 'water-outline', color: '#5BC0BE' },         // бирюзовый
+  stationary: { icon: 'business-outline', color: '#E8A33D' }, // оранжевый
+  coding: { icon: 'shield-outline', color: '#9B7EDE' },       // фиолетовый
+  rehab: { icon: 'fitness-outline', color: '#5BC0BE' },       // бирюзовый
+  general: { icon: 'newspaper-outline', color: '#9CA3AF' },   // серый
 };
 
 export default function ArticlesAllScreen({ navigation }) {
@@ -34,9 +48,7 @@ export default function ArticlesAllScreen({ navigation }) {
 
   const load = useCallback(async (category = activeCategory) => {
     try {
-      const data = await listArticles(
-        category === 'all' ? {} : { category }
-      );
+      const data = await listArticles(category === 'all' ? {} : { category });
       setArticles(data);
     } catch (e) {
       console.log('articles error', e.message);
@@ -46,25 +58,19 @@ export default function ArticlesAllScreen({ navigation }) {
     }
   }, [activeCategory]);
 
-  // Первая загрузка: категории + статьи
   useEffect(() => {
     (async () => {
       try {
         const cats = await listArticleCategories();
-        setCategories(['all', ...cats]);
-      } catch (e) {
-        // если категории не пришли — остаётся только «Все»
-      }
+        // Фильтруем пустые категории и оставляем только те, что есть в словаре
+        const validCats = cats.filter(c => c && CATEGORY_LABELS[c]);
+        setCategories(['all', ...validCats]);
+      } catch (e) {}
       await load('all');
     })();
   }, []);
 
-  // Перезагрузка при возврате на экран (например, после чтения статьи)
-  useFocusEffect(
-    useCallback(() => {
-      load(activeCategory);
-    }, [activeCategory, load])
-  );
+  useFocusEffect(useCallback(() => { load(activeCategory); }, [activeCategory, load]));
 
   const onSelectCategory = (cat) => {
     if (cat === activeCategory) return;
@@ -73,20 +79,13 @@ export default function ArticlesAllScreen({ navigation }) {
     load(cat);
   };
 
-  const onRefresh = () => {
-    setRefreshing(true);
-    load(activeCategory);
-  };
+  const onRefresh = () => { setRefreshing(true); load(activeCategory); };
 
   return (
     <SafeAreaView style={styles.safe}>
-      {/* ==================== ФИЛЬТР ==================== */}
+      {/* Фильтр */}
       <View style={styles.filtersWrapper}>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.filtersRow}
-        >
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filtersRow}>
           {categories.map((cat) => {
             const active = activeCategory === cat;
             return (
@@ -105,72 +104,52 @@ export default function ArticlesAllScreen({ navigation }) {
         </ScrollView>
       </View>
 
-      {/* ==================== СПИСОК ==================== */}
+      {/* Список */}
       {loading ? (
-        <View style={styles.center}>
-          <ActivityIndicator size="large" color={COLORS.accent} />
-        </View>
+        <View style={styles.center}><ActivityIndicator size="large" color={S.green} /></View>
       ) : (
         <FlatList
           data={articles}
           keyExtractor={(item) => String(item.id)}
           contentContainerStyle={styles.list}
           showsVerticalScrollIndicator={false}
-          refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={onRefresh}
-              tintColor={COLORS.accent}
-            />
-          }
-          renderItem={({ item }) => (
-            <TouchableOpacity
-              style={styles.articleCard}
-              activeOpacity={0.7}
-              onPress={() =>
-                navigation.navigate('ArticleDetail', {
-                  id: item.id,
-                  title: item.title,
-                })
-              }
-            >
-              <BlurView intensity={40} tint="light" style={styles.articleBlur}>
-                <View style={styles.articleIcon}>
-                  <Ionicons
-                    name="newspaper-outline"
-                    size={22}
-                    color={COLORS.accentPurple}
-                  />
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={S.green} />}
+          renderItem={({ item }) => {
+            const cs = CATEGORY_STYLE[item.category] || CATEGORY_STYLE.general;
+            const hasLabel = item.category && item.category !== 'general';
+            
+            return (
+              <TouchableOpacity
+                style={styles.articleCard}
+                activeOpacity={0.7}
+                onPress={() => navigation.navigate('ArticleDetail', { id: item.id, title: item.title })}
+              >
+                <View style={[styles.articleIcon, { backgroundColor: cs.color + '15' }]}>
+                  <Ionicons name={cs.icon} size={24} color={cs.color} />
                 </View>
-
                 <View style={styles.articleContent}>
-                  <Text style={styles.articleTitle} numberOfLines={2}>
-                    {item.title}
-                  </Text>
+                  <Text style={styles.articleTitle} numberOfLines={2}>{item.title}</Text>
                   {item.preview ? (
-                    <Text style={styles.articlePreview} numberOfLines={2}>
-                      {item.preview}
-                    </Text>
+                    <Text style={styles.articlePreview} numberOfLines={2}>{item.preview}</Text>
                   ) : null}
-                  {item.category && item.category !== 'general' ? (
-                    <View style={styles.categoryBadge}>
-                      <Text style={styles.categoryBadgeText}>
+                  
+                  {hasLabel ? (
+                    <View style={[styles.categoryBadge, { backgroundColor: cs.color + '12' }]}>
+                      <Text style={[styles.categoryBadgeText, { color: cs.color }]}>
                         {CATEGORY_LABELS[item.category] || item.category}
                       </Text>
                     </View>
                   ) : null}
+                  
                 </View>
-
                 <Ionicons name="chevron-forward" size={20} color="#CBD5E0" />
-              </BlurView>
-            </TouchableOpacity>
-          )}
+              </TouchableOpacity>
+            );
+          }}
           ListEmptyComponent={
             <View style={styles.emptyWrap}>
-              <Ionicons name="newspaper-outline" size={40} color={COLORS.textMuted} />
-              <Text style={styles.empty}>
-                В этой категории пока нет статей
-              </Text>
+              <Ionicons name="newspaper-outline" size={40} color={S.muted} />
+              <Text style={styles.empty}>В этой категории пока нет статей</Text>
             </View>
           }
         />
@@ -180,109 +159,60 @@ export default function ArticlesAllScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: COLORS.bg },
+  safe: { flex: 1, backgroundColor: S.bg },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-
-  // ==================== ФИЛЬТР ====================
-  // Обёртка БЕЗ flex: 1 — занимает только высоту контента
-  filtersWrapper: {
-    paddingTop: 8,
-    paddingBottom: 4,
-  },
-  filtersRow: {
-    paddingHorizontal: 16,
-    alignItems: 'center',
-  },
+  
+  // Фильтр
+  filtersWrapper: { paddingTop: 12, paddingBottom: 8 },
+  filtersRow: { paddingHorizontal: 16, alignItems: 'center' },
   chip: {
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 20,
-    backgroundColor: 'rgba(255,255,255,0.7)',
-    borderWidth: 1,
-    borderColor: COLORS.cardBorder,
+    paddingHorizontal: 16, paddingVertical: 8, borderRadius: 20,
+    backgroundColor: S.card, borderWidth: 1, borderColor: S.border,
     marginRight: 8,
-    flexShrink: 0,
-    alignSelf: 'flex-start',
+    ...Platform.select({
+      web: { cursor: 'pointer' },
+    })
   },
-  chipActive: {
-    backgroundColor: COLORS.accentPurple,
-    borderColor: COLORS.accentPurple,
-    ...SHADOWS.button,
-  },
-  chipText: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: COLORS.textSecondary,
-    flexShrink: 0,
-  },
+  chipActive: { backgroundColor: S.green, borderColor: S.green },
+  chipText: { fontSize: 13, fontWeight: '600', color: S.secondary },
   chipTextActive: { color: '#FFF' },
-
-  // ==================== СПИСОК ====================
-  list: {
-    paddingHorizontal: 16,
-    paddingTop: 4,
-    paddingBottom: 32,
-  },
+  
+  // Список карточек
+  list: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 32 },
   articleCard: {
-    marginBottom: 10,
-    borderRadius: 16,
-    overflow: 'hidden',
-  },
-  articleBlur: {
-    flexDirection: 'row',
+    flexDirection: 'row', 
     alignItems: 'center',
-    padding: 14,
-    backgroundColor: 'rgba(255,255,255,0.7)',
+    backgroundColor: S.card, 
+    borderRadius: 16, 
+    padding: 16, 
+    marginBottom: 12,
+    // Тени для красоты
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+    elevation: 2,
     borderWidth: 1,
-    borderColor: COLORS.cardBorder,
-    borderRadius: 16,
+    borderColor: '#F3F4F6',
+    ...Platform.select({
+      web: { cursor: 'pointer' },
+    })
   },
   articleIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: 'rgba(102,126,234,0.12)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 12,
+    width: 48, height: 48, borderRadius: 24,
+    alignItems: 'center', justifyContent: 'center', 
+    marginRight: 14,
   },
   articleContent: { flex: 1, paddingRight: 8 },
-  articleTitle: {
-    fontSize: 15,
-    fontWeight: '600',
-    color: COLORS.text,
-    marginBottom: 2,
-  },
-  articlePreview: {
-    fontSize: 12,
-    color: COLORS.textSecondary,
-    lineHeight: 16,
-  },
+  articleTitle: { fontSize: 16, fontWeight: '700', color: S.text, marginBottom: 4, lineHeight: 22 },
+  articlePreview: { fontSize: 13, color: S.secondary, lineHeight: 18 },
   categoryBadge: {
-    alignSelf: 'flex-start',
-    marginTop: 6,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 10,
-    backgroundColor: 'rgba(102,126,234,0.1)',
+    alignSelf: 'flex-start', marginTop: 8,
+    paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8,
   },
-  categoryBadgeText: {
-    fontSize: 10,
-    color: COLORS.accentPurple,
-    fontWeight: '600',
-  },
-
-  // ==================== ПУСТО ====================
-  emptyWrap: {
-    alignItems: 'center',
-    marginTop: 60,
-    paddingHorizontal: 32,
-  },
-  empty: {
-    marginTop: 12,
-    fontSize: 14,
-    color: COLORS.textMuted,
-    textAlign: 'center',
-    fontStyle: 'italic',
-  },
+  categoryBadgeText: { fontSize: 11, fontWeight: '700' },
+  
+  // Пустое состояние
+  emptyWrap: { alignItems: 'center', marginTop: 60, paddingHorizontal: 32 },
+  empty: { marginTop: 12, fontSize: 14, color: S.muted, textAlign: 'center', fontStyle: 'italic' },
 });

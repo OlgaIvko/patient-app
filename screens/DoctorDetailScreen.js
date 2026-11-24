@@ -1,15 +1,23 @@
 import React, { useState, useEffect } from 'react';
 import {
   View, Text, ScrollView, Image, TouchableOpacity, StyleSheet,
-  ActivityIndicator, SafeAreaView, Linking, Platform, Dimensions,
+  ActivityIndicator, SafeAreaView, Linking, Platform, Modal
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import apiClient from '../api/client';
 import { UPLOAD_URL } from '../api/config';
-import { COLORS } from '../theme';
 
-const { width: SCREEN_WIDTH } = Dimensions.get('window');
+const S = {
+  bg: '#F2F3F5',
+  card: '#FFFFFF',
+  text: '#1A1A1A',
+  secondary: '#6B7280',
+  muted: '#9CA3AF',
+  border: '#E5E7EB',
+  green: '#21A038',
+  greenDark: '#1E8E32',
+};
 
 function getImageUrl(path) {
   if (!path) return null;
@@ -17,9 +25,10 @@ function getImageUrl(path) {
   return `${UPLOAD_URL}${path}`;
 }
 
-export default function DoctorDetailScreen({ route, navigation }) {
+export default function DoctorDetailScreen({ route }) {
   const { id } = route.params;
   const [doctor, setDoctor] = useState(null);
+  const [certModal, setCertModal] = useState(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -37,198 +46,165 @@ export default function DoctorDetailScreen({ route, navigation }) {
 
   const call = () => {
     if (!doctor?.phone) return;
-    if (Platform.OS === 'web') {
-      window.location.href = `tel:${doctor.phone}`;
-    } else if (Platform.OS === 'ios') {
-      Linking.openURL(`tel://${doctor.phone}`).catch(() => {
-        Linking.openURL(`telprompt://${doctor.phone}`).catch(() => {});
-      });
-    } else {
-      Linking.openURL(`tel:${doctor.phone}`);
-    }
+    if (Platform.OS === 'web') window.location.href = `tel:${doctor.phone}`;
+    else Linking.openURL(`tel:${doctor.phone}`);
   };
 
   if (loading) {
-    return (
-      <SafeAreaView style={styles.safe}>
-        <ActivityIndicator style={{ flex: 1 }} size="large" color={COLORS.accent} />
-      </SafeAreaView>
-    );
+    return <SafeAreaView style={styles.safe}><ActivityIndicator style={{ flex: 1 }} size="large" color={S.green} /></SafeAreaView>;
   }
 
   if (!doctor) {
-    return (
-      <SafeAreaView style={styles.safe}>
-        <Text style={styles.error}>Врач не найден</Text>
-      </SafeAreaView>
-    );
+    return <SafeAreaView style={styles.safe}><Text style={styles.error}>Врач не найден</Text></SafeAreaView>;
   }
 
   const certificates = (doctor.certificates || '').split('\n').filter(Boolean);
   const cases = (doctor.cases || '').split('\n').filter(Boolean);
+  const certificateFiles = (doctor.certificateFiles || '').split('\n').filter(Boolean);
   const photoUri = getImageUrl(doctor.photoUrl);
 
   return (
     <SafeAreaView style={styles.safe}>
-      <ScrollView contentContainerStyle={styles.container}>
-        {/* ==================== ФОТО НА ВСЮ ШИРИНУ ==================== */}
-        <View style={styles.photoWrapper}>
+      <ScrollView contentContainerStyle={styles.container} showsVerticalScrollIndicator={false}>
+        
+        {/* КАРТОЧКА ПРОФИЛЯ */}
+        <View style={styles.profileCard}>
           {photoUri ? (
-            <Image
-              source={{ uri: photoUri }}
-              style={styles.photo}
-              resizeMode="cover"
-              onError={(e) => console.log('❌ doctor photo error:', photoUri, e.nativeEvent?.error)}
-            />
+            <Image source={{ uri: photoUri }} style={styles.avatar} />
           ) : (
-            <LinearGradient colors={COLORS.darkGradient} style={styles.photoPlaceholder}>
-              <Text style={styles.photoPlaceholderText}>
-                {doctor.name?.charAt(0).toUpperCase() || '?'}
-              </Text>
-            </LinearGradient>
-          )}
-
-          <LinearGradient
-            colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.85)']}
-            style={styles.photoOverlay}
-          />
-        </View>
-
-        {/* ==================== ИМЯ И СПЕЦИАЛИЗАЦИЯ ==================== */}
-        <View style={styles.nameBlock}>
-          <Text style={styles.name}>{doctor.name}</Text>
-          <Text style={styles.title}>{doctor.title}</Text>
-        </View>
-
-        {/* ==================== СТАЖ / СЕРТИФИКАТ ==================== */}
-        <View style={styles.infoCard}>
-          <View style={styles.infoRow}>
-            <Ionicons name="time-outline" size={20} color="#0A84FF" />
-            <Text style={styles.infoLabel}>Стаж</Text>
-            <Text style={styles.infoValue}>{doctor.experienceYears} лет</Text>
-          </View>
-          {doctor.certificate ? (
-            <View style={styles.infoRow}>
-              <Ionicons name="ribbon-outline" size={20} color="#0A84FF" />
-              <Text style={styles.infoLabel}>Сертификат</Text>
-              <Text style={styles.infoValue}>{doctor.certificate}</Text>
+            <View style={styles.avatarPlaceholder}>
+              <Ionicons name="person" size={40} color={S.green} />
             </View>
-          ) : null}
+          )}
+          <View style={styles.profileInfo}>
+            <Text style={styles.name}>{doctor.name}</Text>
+            <Text style={styles.title}>{doctor.title}</Text>
+            <View style={styles.badgeRow}>
+              <View style={styles.badge}>
+                <Ionicons name="time-outline" size={14} color={S.greenDark} />
+                <Text style={styles.badgeText}>Стаж: {doctor.experienceYears} лет</Text>
+              </View>
+            </View>
+          </View>
         </View>
 
-        {/* ==================== ОПИСАНИЕ ==================== */}
+        {/* ОПИСАНИЕ */}
         {doctor.bio ? (
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>О ВРАЧЕ</Text>
-            <Text style={styles.bio}>{doctor.bio}</Text>
+            <Text style={styles.text}>{doctor.bio}</Text>
           </View>
         ) : null}
 
-        {/* ==================== СЕРТИФИКАТЫ ==================== */}
+        {/* ТЕКСТОВЫЕ СЕРТИФИКАТЫ */}
         {certificates.length > 0 && (
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>СЕРТИФИКАТЫ И ОБРАЗОВАНИЕ</Text>
+            <Text style={styles.sectionTitle}>ОБРАЗОВАНИЕ</Text>
             {certificates.map((c, i) => (
               <View key={i} style={styles.listItem}>
-                <Ionicons name="checkmark-circle" size={18} color="#34C759" />
+                <Ionicons name="checkmark-circle" size={20} color={S.green} />
                 <Text style={styles.listText}>{c}</Text>
               </View>
             ))}
           </View>
         )}
 
-        {/* ==================== ИНТЕРЕСНЫЕ СЛУЧАИ ==================== */}
+        {/* ФОТО СЕРТИФИКАТОВ */}
+        {certificateFiles.length > 0 && (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>ДОКУМЕНТЫ ({certificateFiles.length})</Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingRight: 16 }}>
+              {certificateFiles.map((f, i) => (
+                <TouchableOpacity key={i} onPress={() => setCertModal(f)} style={styles.certWrap} activeOpacity={0.8}>
+                  <Image source={{ uri: getImageUrl(f) }} style={styles.certImage} resizeMode="cover" />
+                  <View style={styles.certZoom}><Ionicons name="expand" size={14} color="#FFF" /></View>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+          </View>
+        )}
+
+        {/* ИНТЕРЕСНЫЕ СЛУЧАИ */}
         {cases.length > 0 && (
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>ИНТЕРЕСНЫЕ СЛУЧАИ</Text>
+            <Text style={styles.sectionTitle}>ПРАКТИКА</Text>
             {cases.map((c, i) => (
               <View key={i} style={styles.caseCard}>
-                <Ionicons name="bulb-outline" size={18} color="#FF9500" />
-                <Text style={styles.caseText}>{c}</Text>
+                <Ionicons name="bulb-outline" size={20} color="#F59E0B" />
+                <Text style={styles.listText}>{c}</Text>
               </View>
             ))}
           </View>
         )}
 
-        {/* ==================== КНОПКА ЗВОНКА ==================== */}
-        <TouchableOpacity onPress={call} activeOpacity={0.8} style={styles.callWrapper}>
-          <LinearGradient colors={['#34C759', '#28A745']} style={styles.callButton}>
-            <Ionicons name="call" size={22} color="#FFF" />
-            <Text style={styles.callText}>Позвонить врачу</Text>
-          </LinearGradient>
-        </TouchableOpacity>
+        {/* КНОПКА ЗВОНКА */}
+        {doctor.phone ? (
+          <TouchableOpacity onPress={call} activeOpacity={0.85} style={styles.callWrapper}>
+            <LinearGradient colors={[S.green, S.greenDark]} style={styles.callButton}>
+              <Ionicons name="call" size={20} color="#FFF" />
+              <Text style={styles.callText}>Позвонить врачу</Text>
+            </LinearGradient>
+          </TouchableOpacity>
+        ) : null}
 
         <Text style={styles.disclaimer}>
           Имеются противопоказания. Необходима консультация специалиста.
         </Text>
+
+        {/* МОДАЛКА */}
+        <Modal visible={!!certModal} transparent animationType="fade" onRequestClose={() => setCertModal(null)}>
+          <View style={styles.modalBg}>
+            <TouchableOpacity style={styles.modalClose} onPress={() => setCertModal(null)}>
+              <Ionicons name="close" size={32} color="#FFF" />
+            </TouchableOpacity>
+            {certModal ? <Image source={{ uri: getImageUrl(certModal) }} style={styles.modalImage} resizeMode="contain" /> : null}
+          </View>
+        </Modal>
+
       </ScrollView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: COLORS.bg },
-  container: { paddingBottom: 40 },
-  error: { textAlign: 'center', color: '#8E8E93', marginTop: 40 },
+  safe: { flex: 1, backgroundColor: S.bg },
+  container: { padding: 16, paddingBottom: 40 },
+  error: { textAlign: 'center', color: S.secondary, marginTop: 40 },
 
-  photoWrapper: {
-    width: SCREEN_WIDTH,
-    height: SCREEN_WIDTH * 0.9,
-    position: 'relative',
-    backgroundColor: '#1E293B',
+  profileCard: {
+    flexDirection: 'row', alignItems: 'center', backgroundColor: S.card, borderRadius: 20, padding: 16, marginBottom: 20,
+    shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.05, shadowRadius: 8, elevation: 2,
+    borderWidth: 1, borderColor: '#F3F4F6',
   },
-  photo: { width: '100%', height: '100%' },
-  photoPlaceholder: {
-    width: '100%', height: '100%',
-    alignItems: 'center', justifyContent: 'center',
-  },
-  photoPlaceholderText: {
-    color: '#FFF', fontSize: 120, fontWeight: '700', opacity: 0.6,
-  },
-  photoOverlay: {
-    position: 'absolute', left: 0, right: 0, bottom: 0, height: '50%',
-  },
+  avatar: { width: 80, height: 80, borderRadius: 40, marginRight: 16 },
+  avatarPlaceholder: { width: 80, height: 80, borderRadius: 40, backgroundColor: S.green + '15', alignItems: 'center', justifyContent: 'center', marginRight: 16 },
+  profileInfo: { flex: 1 },
+  name: { fontSize: 20, fontWeight: '800', color: S.text, letterSpacing: -0.3 },
+  title: { fontSize: 14, color: S.secondary, marginTop: 2, marginBottom: 8 },
+  badgeRow: { flexDirection: 'row' },
+  badge: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: S.green + '15', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12 },
+  badgeText: { fontSize: 12, fontWeight: '600', color: S.greenDark },
 
-  nameBlock: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 8 },
-  name: { fontSize: 26, fontWeight: '700', color: COLORS.text, letterSpacing: -0.3 },
-  title: { fontSize: 15, color: '#8E8E93', marginTop: 4 },
+  section: { marginBottom: 24 },
+  sectionTitle: { fontSize: 14, fontWeight: '700', color: S.secondary, letterSpacing: 0.5, marginBottom: 12 },
+  text: { fontSize: 15, color: S.text, lineHeight: 24 },
 
-  infoCard: {
-    marginHorizontal: 16, marginTop: 16,
-    backgroundColor: '#FFFFFF', borderRadius: 16, padding: 14,
-    borderWidth: 1, borderColor: '#E5E5EA',
-  },
-  infoRow: {
-    flexDirection: 'row', alignItems: 'center', paddingVertical: 8, gap: 10,
-  },
-  infoLabel: { fontSize: 14, color: '#8E8E93', flex: 1 },
-  infoValue: { fontSize: 14, color: COLORS.text, fontWeight: '600' },
+  listItem: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, marginBottom: 10 },
+  listText: { flex: 1, fontSize: 15, color: S.text, lineHeight: 22 },
 
-  section: { marginHorizontal: 16, marginTop: 24 },
-  sectionTitle: {
-    fontSize: 13, fontWeight: '700', color: '#8E8E93',
-    letterSpacing: 0.5, marginBottom: 10,
-  },
-  bio: { fontSize: 15, color: COLORS.text, lineHeight: 22 },
+  caseCard: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, backgroundColor: '#FFFBEB', borderRadius: 16, padding: 16, marginBottom: 10, borderWidth: 1, borderColor: '#FEF3C7' },
 
-  listItem: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, marginBottom: 8 },
-  listText: { flex: 1, fontSize: 14, color: COLORS.text, lineHeight: 20 },
+  certWrap: { marginRight: 12, borderRadius: 12, overflow: 'hidden', position: 'relative', borderWidth: 1, borderColor: S.border },
+  certImage: { width: 120, height: 90 },
+  certZoom: { position: 'absolute', bottom: 6, right: 6, width: 24, height: 24, borderRadius: 12, backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center' },
 
-  caseCard: {
-    flexDirection: 'row', alignItems: 'flex-start', gap: 8,
-    backgroundColor: '#FFF7ED', borderRadius: 12, padding: 12, marginBottom: 8,
-  },
-  caseText: { flex: 1, fontSize: 14, color: COLORS.text, lineHeight: 20 },
-
-  callWrapper: { marginHorizontal: 16, marginTop: 24, borderRadius: 16, overflow: 'hidden' },
-  callButton: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
-    paddingVertical: 16, gap: 10,
-  },
+  callWrapper: { borderRadius: 30, overflow: 'hidden', marginTop: 10, shadowColor: S.green, shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.2, shadowRadius: 8, elevation: 4 },
+  callButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: 16, gap: 8 },
   callText: { color: '#FFF', fontSize: 16, fontWeight: '700' },
 
-  disclaimer: {
-    textAlign: 'center', fontSize: 11, color: '#8E8E93',
-    marginTop: 24, marginHorizontal: 16,
-  },
+  disclaimer: { textAlign: 'center', fontSize: 12, color: S.muted, marginTop: 24, marginHorizontal: 16 },
+
+  modalBg: { flex: 1, backgroundColor: 'rgba(0,0,0,0.95)', alignItems: 'center', justifyContent: 'center' },
+  modalClose: { position: 'absolute', top: 40, right: 20, zIndex: 10, padding: 8 },
+  modalImage: { width: '95%', height: '80%' },
 });

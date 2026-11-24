@@ -22,9 +22,9 @@ export default function ClinicScreen({ navigation }) {
 
   const load = async () => {
     try {
-      const res = await apiClient.get('/clinics');
-      console.log('🏥 clinics from API:', res.data.length);
-      setClinics(res.data);
+     const res = await apiClient.get('/clinics');
+const onlyClinics = res.data.filter(c => !c.isRehab);
+setClinics(onlyClinics);
     } catch (e) {
       console.log('clinics error', e.message);
     } finally {

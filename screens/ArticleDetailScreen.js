@@ -1,16 +1,21 @@
 import React, { useState, useEffect } from 'react';
 import {
   View, Text, ScrollView, StyleSheet, ActivityIndicator,
-  SafeAreaView, Platform, TouchableOpacity, Share,
+  SafeAreaView, TouchableOpacity, Share,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import apiClient from '../api/client';
 
-const C = {
-  bg: '#ffffff',
-  text: '#000000',
-  secondary: '#8e8e93',
-  accent: '#007aff',
+const S = {
+  bg: '#F2F3F5',
+  card: '#FFFFFF',
+  text: '#1A1A1A',
+  secondary: '#6B7280',
+  muted: '#9CA3AF',
+  border: '#E5E7EB',
+  green: '#21A038',
+  greenDark: '#1E8E32',
 };
 
 export default function ArticleDetailScreen({ route, navigation }) {
@@ -39,7 +44,7 @@ export default function ArticleDetailScreen({ route, navigation }) {
   if (loading) {
     return (
       <SafeAreaView style={styles.safe}>
-        <ActivityIndicator style={{ flex: 1 }} color={C.secondary} />
+        <ActivityIndicator style={{ flex: 1 }} color={S.green} size="large" />
       </SafeAreaView>
     );
   }
@@ -58,39 +63,41 @@ export default function ArticleDetailScreen({ route, navigation }) {
         <Text style={styles.title}>{article.title}</Text>
 
         <View style={styles.metaRow}>
-          <Ionicons name="calendar-outline" size={14} color={C.secondary} />
+          <Ionicons name="calendar-outline" size={14} color={S.secondary} />
           <Text style={styles.meta}>
             {new Date(article.createdAt).toLocaleDateString('ru-RU', {
               day: 'numeric', month: 'long', year: 'numeric',
             })}
           </Text>
-          <TouchableOpacity onPress={share} style={styles.shareBtn}>
-            <Ionicons name="share-outline" size={18} color={C.accent} />
+          <TouchableOpacity onPress={share} style={styles.shareBtn} activeOpacity={0.7}>
+            <Ionicons name="share-outline" size={18} color={S.secondary} />
           </TouchableOpacity>
         </View>
 
         {article.preview ? (
-          <Text style={styles.preview}>{article.preview}</Text>
+          <View style={styles.previewCard}>
+            <Text style={styles.preview}>{article.preview}</Text>
+          </View>
         ) : null}
-
-        <View style={styles.divider} />
 
         <Text style={styles.body}>{article.body}</Text>
 
         <View style={styles.disclaimerBox}>
-          <Ionicons name="information-circle-outline" size={20} color={C.secondary} />
+          <Ionicons name="information-circle-outline" size={20} color={S.secondary} />
           <Text style={styles.disclaimerText}>
             Имеются противопоказания. Необходима консультация специалиста.
           </Text>
         </View>
 
         <TouchableOpacity
-          style={styles.sosButton}
           onPress={() => navigation.navigate('Sos')}
-          activeOpacity={0.8}
+          activeOpacity={0.85}
+          style={styles.sosWrapper}
         >
-          <Ionicons name="call" size={20} color="#fff" />
-          <Text style={styles.sosText}>Вызвать врача</Text>
+          <LinearGradient colors={[S.green, S.greenDark]} style={styles.sosButton}>
+            <Ionicons name="call" size={20} color="#FFF" />
+            <Text style={styles.sosText}>Вызвать врача</Text>
+          </LinearGradient>
         </TouchableOpacity>
       </ScrollView>
     </SafeAreaView>
@@ -98,39 +105,19 @@ export default function ArticleDetailScreen({ route, navigation }) {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: C.bg },
-  container: { padding: 20, paddingBottom: 40 },
-
-  title: {
-    fontFamily: Platform.OS === 'ios' ? 'System' : 'sans-serif',
-    fontSize: 30, fontWeight: '700', letterSpacing: 0.35,
-    color: C.text, marginBottom: 12, lineHeight: 36,
-  },
-  metaRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 20 },
-  meta: { fontSize: 13, color: C.secondary, marginLeft: 6, flex: 1 },
-  shareBtn: { padding: 4 },
-
-  preview: {
-    fontSize: 18, lineHeight: 26, color: '#3c3c43',
-    fontWeight: '500', marginBottom: 16,
-  },
-  divider: {
-    height: StyleSheet.hairlineWidth, backgroundColor: '#e5e5ea', marginBottom: 16,
-  },
-  body: { fontSize: 17, lineHeight: 26, color: C.text, letterSpacing: -0.2 },
-
-  disclaimerBox: {
-    flexDirection: 'row', backgroundColor: '#f2f2f7',
-    borderRadius: 12, padding: 14, marginTop: 28, gap: 10,
-  },
-  disclaimerText: { flex: 1, fontSize: 13, color: C.secondary, lineHeight: 19 },
-
-  sosButton: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
-    backgroundColor: '#ff3b30', borderRadius: 16, paddingVertical: 16,
-    marginTop: 28, gap: 8,
-  },
-  sosText: { color: '#fff', fontSize: 17, fontWeight: '600', marginLeft: 8 },
-
-  error: { textAlign: 'center', color: C.secondary, marginTop: 40 },
+  safe: { flex: 1, backgroundColor: S.bg },
+  container: { padding: 16, paddingBottom: 40 },
+  title: { fontSize: 26, fontWeight: '800', color: S.text, letterSpacing: -0.3, lineHeight: 32, marginBottom: 12 },
+  metaRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 16 },
+  meta: { fontSize: 13, color: S.secondary, marginLeft: 6, flex: 1 },
+  shareBtn: { padding: 6 },
+  previewCard: { backgroundColor: S.card, borderRadius: 16, padding: 16, marginBottom: 16, borderWidth: 1, borderColor: S.border },
+  preview: { fontSize: 16, lineHeight: 24, color: '#374151', fontWeight: '500' },
+  body: { fontSize: 16, lineHeight: 26, color: S.text, letterSpacing: -0.1, marginBottom: 20 },
+  disclaimerBox: { flexDirection: 'row', backgroundColor: S.card, borderRadius: 12, padding: 14, marginTop: 8, marginBottom: 20, gap: 10, borderWidth: 1, borderColor: S.border },
+  disclaimerText: { flex: 1, fontSize: 12, color: S.secondary, lineHeight: 18 },
+  sosWrapper: { borderRadius: 30, overflow: 'hidden' },
+  sosButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: 16, gap: 8 },
+  sosText: { color: '#FFF', fontSize: 16, fontWeight: '700' },
+  error: { textAlign: 'center', color: S.secondary, marginTop: 40 },
 });

@@ -2,9 +2,8 @@
   "expo": {
     "name": "ДокРядом",
     "slug": "antidoza",
-    "version": "1.0.0",
-    "orientation": "portrait",
-    "icon": "./assets/logo.png",
+    "version": "14.0.0",
+    "icon": "./assets/logo-final-v3.png",
     "userInterfaceStyle": "light",
     "splash": {
       "image": "./assets/splash-icon.png",
@@ -16,26 +15,35 @@
       "bundleIdentifier": "com.antidoza.help"
     },
     "android": {
+      "package": "com.antidoza.help",
+      "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
-        "package": "com.antidoza.help",
-  "googleServicesFile": "./google-services.json",
-        // "foregroundImage": "./assets/adaptive-icon.png",
+        "foregroundImage": "./assets/icon-new.png",
         "backgroundColor": "#1E293B"
-      },
-      "package": "com.antidoza.help"
+      }
     },
     "plugins": [
       "expo-secure-store",
       [
         "expo-notifications",
         {
-          "icon": "./assets/logo.png",
-          "color": "#0A84FF",
-          "sounds": [
-            "./assets/sounds/notification.wav"
-          ]
+          "icon": "./assets/notification-icon.png",
+          "color": "#0A84FF"
         }
-      ]
+      ],
+      "expo-video",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "enableProguardInReleaseBuilds": true,
+            "enableShrinkResourcesInReleaseBuilds": true,
+            "kotlinVersion": "1.9.25"
+          }
+        }
+      ],
+      "expo-asset",
+      "expo-font"
     ],
     "extra": {
       "eas": {

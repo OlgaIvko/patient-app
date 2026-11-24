@@ -42,7 +42,7 @@ export default function SosScreen({ navigation }) {
     if (!profile?.address || !profile?.phone) {
       showAlert(
         'Заполните профиль',
-        'Нужен адрес и телефон, чтобы отправить заявку. Открыть кабинет?',
+        'Нужен телефон, чтобы отправить заявку.',
         [
           { text: 'Отмена', style: 'cancel' },
           { text: 'Открыть кабинет', onPress: () => navigation.navigate('Cabinet') },
